@@ -1,3 +1,4 @@
 fastmcp
 ddgs
-uvicorn
+websockets
+python-dotenv
