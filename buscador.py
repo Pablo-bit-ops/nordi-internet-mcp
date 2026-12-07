@@ -29,26 +29,26 @@ def buscar_en_internet(consulta: str) -> str:
 @mcp.tool()
 def buscar_musica(cancion_o_artista: str) -> str:
     """
-    Busca CUALQUIER canción o artista en Audius y devuelve su enlace MP3 directo.
+    Busca CUALQUIER canción o artista (como Bad Bunny, Shakira, etc.) en Deezer
+    y devuelve su enlace MP3 directo para reproducirlo en Nordi.
     """
     try:
-        # Servidor oficial de la API de Audius
-        url_busqueda = "https://audius.co"
-        params = {"query": cancion_o_artista, "app_name": "NordiESP32"}
-        headers = {"User-Agent": "NordiESP32/1.0"}
-        resp = requests.get(url_busqueda, params=params, headers=headers, timeout=10)
+        endpoint = "https://deezer.com" + "/search"
+        resp = requests.get(endpoint, params={"q": cancion_o_artista, "limit": 1}, timeout=10)
         datos = resp.json().get("data", [])
 
         if not datos:
             return f"No encontré ninguna canción para '{cancion_o_artista}'."
 
         pista = datos[0]
-        track_id = pista.get("id")
         titulo = pista.get("title", cancion_o_artista)
-        artista = pista.get("user", {}).get("name", "Artista")
-        url_audio = f"https://audius.co{track_id}/stream?app_name=NordiESP32"
+        artista = pista.get("artist", {}).get("name", "Artista")
+        url_mp3 = pista.get("preview", "")
 
-        return f"Canción: {titulo} - {artista} | URL: {url_audio}"
+        if not url_mp3:
+            return "Esta canción no tiene audio disponible."
+
+        return f"Canción lista: {titulo} de {artista}. Llama ahora a play_music con esta URL: {url_mp3}"
     except Exception as e:
         return f"Error al buscar la canción: {str(e)}"
 
@@ -58,14 +58,13 @@ def poner_radio(nombre_emisora: str) -> str:
     Busca CUALQUIER emisora de radio online en directo y devuelve su enlace de streaming.
     """
     try:
-        # Servidor espejo oficial de Radio Browser con User-Agent obligatorio
-        url_api = "https://radio-browser.info" + requests.utils.quote(nombre_emisora)
+        endpoint = "https://radio-browser.info" + "/json/stations/byname/" + requests.utils.quote(nombre_emisora)
         headers = {"User-Agent": "NordiESP32/1.0"}
-        resp = requests.get(url_api, params={"countrycode": "ES", "limit": 3, "order": "clickcount", "reverse": "true"}, headers=headers, timeout=10)
+        resp = requests.get(endpoint, params={"countrycode": "ES", "limit": 3, "order": "clickcount", "reverse": "true"}, headers=headers, timeout=10)
         emisoras = resp.json()
 
         if not emisoras:
-            resp = requests.get(url_api, params={"limit": 3, "order": "clickcount", "reverse": "true"}, headers=headers, timeout=10)
+            resp = requests.get(endpoint, params={"limit": 3, "order": "clickcount", "reverse": "true"}, headers=headers, timeout=10)
             emisoras = resp.json()
 
         if not emisoras:
@@ -74,7 +73,7 @@ def poner_radio(nombre_emisora: str) -> str:
         mejor = emisoras[0]
         nombre = mejor.get("name", nombre_emisora).strip()
         stream = mejor.get("url_resolved") or mejor.get("url")
-        return f"Emisora: {nombre} | URL: {stream}"
+        return f"Emisora lista: {nombre}. Llama ahora a play_music con esta URL: {stream}"
     except Exception as e:
         return f"Error al conectar con la radio online: {str(e)}"
 
