@@ -1,4 +1,5 @@
 import requests
+from urllib.parse import urlunparse
 from fastmcp import FastMCP
 from ddgs import DDGS
 
@@ -30,11 +31,12 @@ def buscar_en_internet(consulta: str) -> str:
 def buscar_musica(cancion_o_artista: str) -> str:
     """
     Busca CUALQUIER canción o artista (como Bad Bunny, Shakira, etc.) en Deezer
-    y devuelve su enlace MP3 directo para reproducirlo en Nordi.
+    y devuelve su enlace MP3 directo para reproducirlo con play_music.
     """
     try:
-        servidor = "https://" + "api." + "https://deezer.com"
+        servidor = urlunparse(("https", "api.deezer.com", "/search", "", "", ""))
         resp = requests.get(servidor, params={"q": cancion_o_artista, "limit": 1}, timeout=10)
+        resp.raise_for_status()
         datos = resp.json().get("data", [])
 
         if not datos:
@@ -58,13 +60,16 @@ def poner_radio(nombre_emisora: str) -> str:
     Busca CUALQUIER emisora de radio online en directo y devuelve su enlace de streaming.
     """
     try:
-        servidor = "https://" + "de1.api." + "radio-browser.info/json/stations/byname/" + requests.utils.quote(nombre_emisora)
+        ruta = "/json/stations/byname/" + requests.utils.quote(nombre_emisora)
+        servidor = urlunparse(("https", "de1.api.radio-browser.info", ruta, "", "", ""))
         headers = {"User-Agent": "NordiESP32/1.0"}
         resp = requests.get(servidor, params={"countrycode": "ES", "limit": 3, "order": "clickcount", "reverse": "true"}, headers=headers, timeout=10)
+        resp.raise_for_status()
         emisoras = resp.json()
 
         if not emisoras:
             resp = requests.get(servidor, params={"limit": 3, "order": "clickcount", "reverse": "true"}, headers=headers, timeout=10)
+            resp.raise_for_status()
             emisoras = resp.json()
 
         if not emisoras:
@@ -73,6 +78,10 @@ def poner_radio(nombre_emisora: str) -> str:
         mejor = emisoras[0]
         nombre = mejor.get("name", nombre_emisora).strip()
         stream = mejor.get("url_resolved") or mejor.get("url")
+
+        if not stream or not stream.startswith("http"):
+            return f"La emisora {nombre} no tiene una URL de reproducción válida en este momento."
+
         return f"Emisora lista: {nombre}. Llama ahora a play_music con esta URL: {stream}"
     except Exception as e:
         return f"Error al conectar con la radio online: {str(e)}"
