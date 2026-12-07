@@ -33,8 +33,8 @@ def buscar_musica(cancion_o_artista: str) -> str:
     y devuelve su enlace MP3 directo para reproducirlo en Nordi.
     """
     try:
-        endpoint = "https://deezer.com" + "/search"
-        resp = requests.get(endpoint, params={"q": cancion_o_artista, "limit": 1}, timeout=10)
+        servidor = "https://" + "api." + "https://deezer.com"
+        resp = requests.get(servidor, params={"q": cancion_o_artista, "limit": 1}, timeout=10)
         datos = resp.json().get("data", [])
 
         if not datos:
@@ -58,13 +58,13 @@ def poner_radio(nombre_emisora: str) -> str:
     Busca CUALQUIER emisora de radio online en directo y devuelve su enlace de streaming.
     """
     try:
-        endpoint = "https://radio-browser.info" + "/json/stations/byname/" + requests.utils.quote(nombre_emisora)
+        servidor = "https://" + "de1.api." + "radio-browser.info/json/stations/byname/" + requests.utils.quote(nombre_emisora)
         headers = {"User-Agent": "NordiESP32/1.0"}
-        resp = requests.get(endpoint, params={"countrycode": "ES", "limit": 3, "order": "clickcount", "reverse": "true"}, headers=headers, timeout=10)
+        resp = requests.get(servidor, params={"countrycode": "ES", "limit": 3, "order": "clickcount", "reverse": "true"}, headers=headers, timeout=10)
         emisoras = resp.json()
 
         if not emisoras:
-            resp = requests.get(endpoint, params={"limit": 3, "order": "clickcount", "reverse": "true"}, headers=headers, timeout=10)
+            resp = requests.get(servidor, params={"limit": 3, "order": "clickcount", "reverse": "true"}, headers=headers, timeout=10)
             emisoras = resp.json()
 
         if not emisoras:
