@@ -2,3 +2,5 @@ fastmcp
 ddgs
 websockets
 python-dotenv
+yt-dlp
+requests
