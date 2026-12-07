@@ -6,26 +6,31 @@ from ddgs import DDGS
 mcp = FastMCP("NordiInternet")
 
 @mcp.tool()
-def buscar_en_internet(consulta: str) -> str:
+def buscar_musica(cancion_o_artista: str) -> str:
     """
-    Busca información actualizada en internet en español sobre cualquier tema:
-    personajes (como MrBeast), memes virales, resultados de partidos, noticias
-    o el tiempo actual en Barbate.
+    Busca CUALQUIER canción, artista o estilo musical que pida el usuario
+    y devuelve el enlace directo MP3 para reproducirlo en Nordi sin bloqueos.
     """
     try:
-        resultados = DDGS().text(consulta, region="es-es", max_results=4)
-        if not resultados:
-            return "No he encontrado resultados en internet para esa búsqueda."
-        
-        resumen = []
-        for r in resultados:
-            titulo = r.get("title", "")
-            cuerpo = r.get("body", "")
-            resumen.append(f"- {titulo}: {cuerpo}")
-            
-        return "\n".join(resumen)
+        # Usamos la API pública de Audius (canciones completas en streaming sin verificación)
+        url_busqueda = "https://audius.co"
+        params = {"query": cancion_o_artista, "app_name": "NordiESP32"}
+        resp = requests.get(url_busqueda, params=params, timeout=8)
+        datos = resp.json().get("data", [])
+
+        if not datos:
+            return f"No encontré ninguna canción para '{cancion_o_artista}'."
+
+        pista = datos[0]
+        track_id = pista.get("id")
+        titulo = pista.get("title", cancion_o_artista)
+        artista = pista.get("user", {}).get("name", "Artista")
+        url_audio = f"https://audius.co{track_id}/stream?app_name=NordiESP32"
+
+        return f"Canción encontrada: {titulo} de {artista}\nURL_AUDIO: {url_audio}"
     except Exception as e:
-        return f"Hubo un problema al buscar en internet: {str(e)}"
+        return f"Error al buscar la canción: {str(e)}"
+
 
 @mcp.tool()
 def buscar_musica(cancion_o_artista: str) -> str:
